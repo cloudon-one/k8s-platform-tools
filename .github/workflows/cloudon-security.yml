@@ -1,0 +1,33 @@
+name: CloudOn Git Security Scanner
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      history:
+        description: Include full Git history in the secret scan
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudon-security-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ inputs.history && '0' || '1' }}
+      - name: Scan secrets, dependencies and infrastructure
+        uses: cloudon-one/git-security-scanner-public@67251dd8c8afc2cbd06bf3895afbb1a686b8ffa3 # v3.0.0
+        with:
+          scan_type: all
+          fail_on_critical: 'true'
+          history: ${{ inputs.history && 'true' || 'false' }}
